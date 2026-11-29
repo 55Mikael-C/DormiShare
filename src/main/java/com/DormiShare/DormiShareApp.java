@@ -17,7 +17,7 @@ public class DormiShareApp extends Application{
         storage.load();
 
         MainView view = new MainView(storage);
-        StackPane root = UiKit.wrapWithVideo(view.getRoot(), "/videos/background.mp4");
+        StackPane root = UiKit.wrapWithVideo(view.getRoot(), "/videos/PixelCity by Very Sleepy, via Steam Workshop.mp4");
         
         Scene scene = new Scene(root, 1280, 780);
         scene.getStylesheets().add(getClass().getResource("/css/DormiShare.css").toExternalForm());
