@@ -1,7 +1,8 @@
 package com.DormiShare.ui;
 
 import javafx.css.PseudoClass;
-import javafx.scene.shape.Circle;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import com.DormiShare.model.*;
 import com.DormiShare.service.BillingCalculatorService;
 import com.DormiShare.service.JsonStorageService;
@@ -69,8 +70,12 @@ public class MainView {
     // ================================================================ chrome
 
     private Node buildTopBar() {
-        Circle dot = new Circle(12);
-        dot.getStyleClass().add("brand-dot");
+        ImageView dot = new ImageView(new Image(
+                getClass().getResource("/images/logo.png").toExternalForm(), 64, 64, true, true));
+        dot.setFitWidth(32);
+        dot.setFitHeight(32);
+        dot.setSmooth(true);
+        dot.getStyleClass().add("brand-logo");
         Label title = new Label("DormiShare");
         title.getStyleClass().add("app-title");
         HBox brand = new HBox(10, dot, title);
