@@ -2,10 +2,8 @@ package com.DormiShare.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-public class Room {
-    private String id = UUID.randomUUID().toString(); //not sure if need pa toh
+public class Room extends BaseEntity {
     private String name;
     private int capacity;
     private double monthlyRent;
@@ -21,8 +19,6 @@ public class Room {
         this.monthlyRent = monthlyRent;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public int getCapacity() { return capacity; }
@@ -37,5 +33,5 @@ public class Room {
     public void setTenants(List<Tenant> tenants) { this.tenants = tenants; }
 
     @Override
-    public String toString() { return name; } // Later for JavaFX
+    public String getDisplayName() { return name; }
 }

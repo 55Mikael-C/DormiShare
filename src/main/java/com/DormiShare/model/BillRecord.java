@@ -5,10 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
-public class BillRecord {
-    private String id = UUID.randomUUID().toString();
+public class BillRecord extends BaseEntity {
     private UtilityType type;
     private LocalDate periodStart;
     private LocalDate periodEnd;
@@ -21,8 +19,6 @@ public class BillRecord {
 
     public BillRecord() {}
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
     public UtilityType getType() { return type; }
     public void setType(UtilityType type) { this.type = type; }
     public LocalDate getPeriodStart() { return periodStart; }
@@ -37,4 +33,9 @@ public class BillRecord {
     public void setRoomPreviousReadings(Map<String, Double> m) { this.roomPreviousReadings = m; }
     public List<TenantBillShare> getTenantShares() { return tenantShares; }
     public void setTenantShares(List<TenantBillShare> tenantShares) { this.tenantShares = tenantShares; }
+
+    @Override
+    public String getDisplayName() {
+        return (type == null ? "Bill" : type.name()) + " " + periodStart + " → " + periodEnd;
+    }
 }

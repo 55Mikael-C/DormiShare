@@ -20,6 +20,7 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.shape.SVGPath;
+import javafx.stage.Window;
 
 import java.net.URL;
 import java.util.function.Consumer;
@@ -105,21 +106,28 @@ public class UiKit {
     // Dialogs
     // =====================================================================
 
+    private static Window owner;
+
+    public static void setOwner(Window w) { owner = w; }
+
     public static void error(String msg) {
         Alert a = new Alert(Alert.AlertType.ERROR, msg);
         a.setHeaderText(null);
+        if (owner != null) a.initOwner(owner);
         a.showAndWait();
     }
 
     public static void info(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION, msg);
         a.setHeaderText(null);
+        if (owner != null) a.initOwner(owner);
         a.showAndWait();
     }
 
     public static boolean confirm(String msg) {
         Alert a = new Alert(Alert.AlertType.CONFIRMATION, msg, ButtonType.YES, ButtonType.NO);
         a.setHeaderText(null);
+        if (owner != null) a.initOwner(owner);
         return a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
     }
 

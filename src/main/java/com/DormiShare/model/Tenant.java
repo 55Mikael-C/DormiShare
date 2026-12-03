@@ -3,10 +3,8 @@ package com.DormiShare.model;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-public class Tenant {
-    private String id = UUID.randomUUID().toString();
+public class Tenant extends BaseEntity {
     private String fullName;
     private LocalDate moveInDate;
     private LocalDate moveOutDate; // null = still staying
@@ -22,8 +20,6 @@ public class Tenant {
         this.moveOutDate = moveOutDate;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public LocalDate getMoveInDate() { return moveInDate; }
@@ -38,5 +34,5 @@ public class Tenant {
     public void setUtilityStatus(PaymentStatus utilityStatus) { this.utilityStatus = utilityStatus; }
 
     @Override
-    public String toString() { return fullName; }
+    public String getDisplayName() { return fullName; }
 }

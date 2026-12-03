@@ -2,10 +2,8 @@ package com.DormiShare.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-public class Location {
-    private String id = UUID.randomUUID().toString(); // Para Unique ang each location, namechange roomchange man yan
+public class Location extends BaseEntity {
     private String name;
     private boolean hasElectricSubMeter;
     private boolean hasWaterSubMeter;
@@ -20,8 +18,6 @@ public class Location {
         this.hasWaterSubMeter = hasWaterSubMeter;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public boolean isHasElectricSubMeter() { return hasElectricSubMeter; }
@@ -34,5 +30,5 @@ public class Location {
     public void setBillHistory(List<BillRecord> billHistory) { this.billHistory = billHistory; }
 
     @Override
-    public String toString() { return name; } // Later for JavaFX
+    public String getDisplayName() { return name; }
 }

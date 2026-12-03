@@ -7,45 +7,32 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class BillingCalculatorService {
-    
+
+    // The two ways of splitting a bill. calculate() picks one at runtime.
+    private final BillingStrategy prorated = new ProratedBillingStrategy();
+    private final BillingStrategy subMetered = new SubMeteredBillingStrategy();
+
     public static boolean isSubMetered(Location loc, UtilityType type) {
         return type == UtilityType.ELECTRIC ? loc.isHasElectricSubMeter() : loc.isHasWaterSubMeter();
     }
 
     public static boolean isActiveOn(Tenant t, LocalDate d) {
-        return isStaying(t, d);
-    }
-
-    private static boolean isStaying(Tenant t, LocalDate d) {
-        if (t.getMoveInDate() == null || d.isBefore(t.getMoveInDate())) return false;
-        return t.getMoveOutDate() == null || !d.isAfter(t.getMoveOutDate());
-    }
-
-    private static boolean isAway(Tenant t, LocalDate d) {
-        if (t.getAwayPeriods() == null) return false;
-        for (DateRange r : t.getAwayPeriods()) {
-            if (r.getStart() != null && r.getEnd() != null
-                    && !d.isBefore(r.getStart()) && !d.isAfter(r.getEnd())) return true;
-        }
-        return false;
+        return AbstractBillingStrategy.isStaying(t, d);
     }
 
     /** Days (inclusive) the tenant lived there within the window, ignoring away periods. */
     public int stayDays(Tenant t, LocalDate start, LocalDate end) {
-        int n = 0;
-        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (isStaying(t, d)) n++;
-        }
-        return n;
+        return AbstractBillingStrategy.stayDays(t, start, end);
     }
 
     /** Days the tenant lived there AND was not away. This is what utilities are split on. */
     public int billableDays(Tenant t, LocalDate start, LocalDate end) {
-        int n = 0;
-        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (isStaying(t, d) && !isAway(t, d)) n++;
-        }
-        return n;
+        return AbstractBillingStrategy.billableDays(t, start, end);
+    }
+
+    /** Chooses the billing strategy that fits this location and utility. */
+    public BillingStrategy strategyFor(Location loc, UtilityType type) {
+        return isSubMetered(loc, type) ? subMetered : prorated;
     }
 
     /**
@@ -59,73 +46,8 @@ public class BillingCalculatorService {
         if (totalBill <= 0)
             throw new IllegalArgumentException("Total bill must be greater than zero.");
 
-        List<TenantBillShare> shares = new ArrayList<>();
-
-        if (!isSubMetered(loc, type)) {
-            // Case A: prorate by tenant-days across the whole location
-            int totalDays = 0;
-            for (Room room : loc.getRooms()) {
-                for (Tenant t : room.getTenants()) {
-                    if (stayDays(t, start, end) == 0) continue;
-                    TenantBillShare s = newShare(room, t, billableDays(t, start, end));
-                    shares.add(s);
-                    totalDays += s.getBillableDays();
-                }
-            }
-            if (totalDays == 0)
-                throw new IllegalStateException("No billable tenant-days in this period.");
-            for (TenantBillShare s : shares) {
-                s.setTotalBasisDays(totalDays);
-                s.setAmountPeso((double) s.getBillableDays() / totalDays * totalBill);
-            }
-        } else {
-            // Case B: room consumption ratio, then tenant-days inside each room
-            Map<String, Double> consumption = new LinkedHashMap<>();
-            double totalCons = 0;
-            for (Room room : loc.getRooms()) {
-                Double p = prev.get(room.getId());
-                Double c = curr.get(room.getId());
-                if (p == null || c == null)
-                    throw new IllegalArgumentException("Missing meter reading for room " + room.getName() + ".");
-                if (c < p)
-                    throw new IllegalArgumentException("Current reading is lower than previous for room " + room.getName() + ".");
-                consumption.put(room.getId(), c - p);
-                totalCons += c - p;
-            }
-            if (totalCons <= 0)
-                throw new IllegalStateException("Total consumption is zero. Check the meter readings.");
-
-            for (Room room : loc.getRooms()) {
-                double cons = consumption.get(room.getId());
-                double roomPeso = cons / totalCons * totalBill;
-                List<Tenant> tenants = room.getTenants().stream()
-                        .filter(t -> stayDays(t, start, end) > 0).toList();
-                if (tenants.isEmpty()) {
-                    if (cons > 0)
-                        throw new IllegalStateException("Room " + room.getName() + " used " + cons
-                                + " units but has no tenants in this period.");
-                    continue;
-                }
-                int billableSum = 0, staySum = 0;
-                for (Tenant t : tenants) {
-                    billableSum += billableDays(t, start, end);
-                    staySum += stayDays(t, start, end);
-                }
-                // Edge case: everyone in the room was away. Split by stay days so the room's share isn't lost.
-                boolean fallback = billableSum == 0;
-                int basis = fallback ? staySum : billableSum;
-                for (Tenant t : tenants) {
-                    int bd = billableDays(t, start, end);
-                    int weight = fallback ? stayDays(t, start, end) : bd;
-                    TenantBillShare s = newShare(room, t, bd);
-                    s.setTotalBasisDays(basis);
-                    s.setRoomConsumption(cons);
-                    s.setRoomPesoShare(round2(roomPeso));
-                    s.setAmountPeso((double) weight / basis * roomPeso);
-                    shares.add(s);
-                }
-            }
-        }
+        // Polymorphic call: which allocate() runs depends on the strategy object returned.
+        List<TenantBillShare> shares = strategyFor(loc, type).allocate(loc, start, end, totalBill, prev, curr);
 
         // Round to centavos and push any rounding remainder onto the largest share
         // so the shares always add up exactly to the bill.
@@ -174,17 +96,7 @@ public class BillingCalculatorService {
         return rec;
     }
 
-    private TenantBillShare newShare(Room room, Tenant t, int billableDays) {
-        TenantBillShare s = new TenantBillShare();
-        s.setTenantId(t.getId());
-        s.setTenantName(t.getFullName());
-        s.setRoomId(room.getId());
-        s.setRoomName(room.getName());
-        s.setBillableDays(billableDays);
-        return s;
-    }
-
     public static double round2(double v) {
-        return Math.round(v * 100.0) / 100.0;
+        return AbstractBillingStrategy.round2(v);
     }
 }

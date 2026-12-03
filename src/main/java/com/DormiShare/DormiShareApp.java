@@ -5,9 +5,12 @@ import com.DormiShare.ui.MainView;
 import com.DormiShare.ui.UiKit;
 
 import javafx.application.Application;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 public class DormiShareApp extends Application{
     
@@ -18,16 +21,21 @@ public class DormiShareApp extends Application{
 
         MainView view = new MainView(storage);
         StackPane root = UiKit.wrapWithVideo(view.getRoot(), "/videos/PixelCity by Very Sleepy, via Steam Workshop.mp4");
-        
-        Scene scene = new Scene(root, 1280, 780);
+
+        // Windowed Full Screen
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        Scene scene = new Scene(root, screen.getWidth(), screen.getHeight());
         scene.getStylesheets().add(getClass().getResource("/css/DormiShare.css").toExternalForm());
 
+        stage.initStyle(StageStyle.UNDECORATED);   // must be called before show()
         stage.setTitle("DormiShare");
-        stage.setMinWidth(980);
-        stage.setMinHeight(600);
+        stage.setX(screen.getMinX());
+        stage.setY(screen.getMinY());
+        stage.setWidth(screen.getWidth());
+        stage.setHeight(screen.getHeight());
         stage.setScene(scene);
-        stage.setFullScreen(true);
-        stage.setFullScreenExitHint("");
+        
+        UiKit.setOwner(stage);
         stage.show();
     }
 
